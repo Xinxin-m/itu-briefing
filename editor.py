@@ -994,9 +994,9 @@ def dispatch(path, d):
     return dict(result,last_saved=f.stat().st_mtime)
 
 
-def apply_publication(versions):
+def apply_publication(versions,count):
     f = Path("/briefing/Ellie - Satellite Spectrum Briefing.html")
-    previous, current = versions[-2:]
+    previous, current = versions[-1-count], versions[-1]
     saved = f.read_text()
     if saved == current["text"]:
         return

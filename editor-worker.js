@@ -1,6 +1,6 @@
 importScripts('./runtime/pyodide.js');
 const root = '/briefing';
-const edition = 'method-cards';
+const edition = 'band-guide';
 let initialized = false;
 const filename = 'Ellie - Satellite Spectrum Briefing.html';
 const ready = (async () => {
@@ -30,7 +30,9 @@ async function respond({id,path,body}) {
           fs.writeFile(root+'/'+filename,versions.at(-1).text);
         } else {
           py.globals.set('published_versions', JSON.stringify(versions));
-          py.runPython('apply_publication(json.loads(published_versions))');
+          const priorEdition = fs.analyzePath(marker).exists ? fs.readFile(marker,{encoding:'utf8'}) : '';
+          py.globals.set('published_count',priorEdition === 'method-cards' ? 1 : 2);
+          py.runPython('apply_publication(json.loads(published_versions),published_count)');
         }
         fs.writeFile(marker,edition);
         await sync(fs,false);
