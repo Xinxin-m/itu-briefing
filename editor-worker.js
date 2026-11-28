@@ -1,5 +1,7 @@
 importScripts('./runtime/pyodide.js');
 const root = '/briefing';
+const edition = 'method-cards';
+let initialized = false;
 const filename = 'Ellie - Satellite Spectrum Briefing.html';
 const ready = (async () => {
   const py = await loadPyodide({indexURL:new URL('./runtime/',location.href).href});
@@ -16,14 +18,24 @@ async function respond({id,path,body}) {
     const result = await navigator.locks.request('itu-briefing-editor',async () => {
       const fs = py.FS;
       await sync(fs,true);
-      if (!fs.analyzePath(root+'/'+filename).exists) {
-        const versions = await fetch('./revisions.json').then(r=>r.json());
+      const marker = root+'/edition';
+      if (!initialized && (!fs.analyzePath(marker).exists || fs.readFile(marker,{encoding:'utf8'}) !== edition)) {
+        const res = await fetch('./revisions.json',{cache:'no-cache'});
+        if (!res.ok) throw new Error('Could not load published briefing');
+        const versions = await res.json();
         const history = root+'/.collab/'+filename;
-        fs.mkdirTree(history);
-        fs.writeFile(history+'/versions.json',JSON.stringify(versions));
-        fs.writeFile(root+'/'+filename,versions.at(-1).text);
+        if (!fs.analyzePath(root+'/'+filename).exists) {
+          fs.mkdirTree(history);
+          fs.writeFile(history+'/versions.json',JSON.stringify(versions));
+          fs.writeFile(root+'/'+filename,versions.at(-1).text);
+        } else {
+          py.globals.set('published_versions', JSON.stringify(versions));
+          py.runPython('apply_publication(json.loads(published_versions))');
+        }
+        fs.writeFile(marker,edition);
         await sync(fs,false);
       }
+      initialized = true;
       py.globals.set('route',path);
       py.globals.set('payload',JSON.stringify(body||{}));
       const value = JSON.parse(py.runPython('json.dumps(dispatch(route,json.loads(payload)))'));

@@ -992,3 +992,15 @@ def dispatch(path, d):
         ok, err, *ask = handler(f,path.split("/")[-1],d,me)
         result = dict(ok=ok,error=err,confirm=bool(ask))
     return dict(result,last_saved=f.stat().st_mtime)
+
+
+def apply_publication(versions):
+    f = Path("/briefing/Ellie - Satellite Spectrum Briefing.html")
+    previous, current = versions[-2:]
+    saved = f.read_text()
+    if saved == current["text"]:
+        return
+    merged = current["text"] if saved == previous["text"] else merge3(previous["text"],saved,current["text"])[0]
+    if saved != merged:
+        f.write_text(merged)
+        add_version(f, merged, "Published briefing", current["note"])
