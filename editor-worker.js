@@ -1,6 +1,6 @@
 importScripts('./runtime/pyodide.js');
 const root = '/briefing';
-const edition = 'band-guide';
+const edition = 'source-review';
 let initialized = false;
 const filename = 'Ellie - Satellite Spectrum Briefing.html';
 const ready = (async () => {
@@ -31,7 +31,7 @@ async function respond({id,path,body}) {
         } else {
           py.globals.set('published_versions', JSON.stringify(versions));
           const priorEdition = fs.analyzePath(marker).exists ? fs.readFile(marker,{encoding:'utf8'}) : '';
-          py.globals.set('published_count',priorEdition === 'method-cards' ? 1 : 2);
+          py.globals.set('published_count',priorEdition === 'band-guide' ? 1 : priorEdition === 'method-cards' ? 2 : 3);
           py.runPython('apply_publication(json.loads(published_versions),published_count)');
         }
         fs.writeFile(marker,edition);
